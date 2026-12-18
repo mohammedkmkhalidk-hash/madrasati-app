@@ -1,0 +1,41 @@
+name: Build Madrasati Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip Flutter project
+        run: |
+          if [ -f "madrasati_flutter_app.zip" ]; then
+            unzip -o madrasati_flutter_app.zip
+          fi
+      - name: Fix icon & dependencies
+        run: |
+          sed -i 's/Icons\.award_outlined/Icons.workspace_premium_outlined/g' lib/screens/home_shell.dart
+          sed -i '/intl:/d' pubspec.yaml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+      - name: Create Android files
+        run: |
+          if [ ! -d "android" ]; then
+            flutter create . --project-name madrasati_app --org com.madrasati.app --platforms=android
+          fi
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madrasati-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          
